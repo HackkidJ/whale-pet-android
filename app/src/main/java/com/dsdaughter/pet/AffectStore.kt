@@ -7,6 +7,7 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 import kotlin.math.cos
 import kotlin.math.pow
+import kotlin.random.Random
 
 /** 手机端极简情绪状态：与 Mac 后端同一套半衰期/事件公式，本地持久化并注入 Prompt。 */
 object AffectStore {
@@ -149,6 +150,68 @@ object AffectStore {
         save(context, apply(current, kind))
     }
 
+    private val themeWords = mapOf(
+        "担心" to listOf("担心", "不安", "怕", "焦虑"),
+        "疲惫" to listOf("累", "困", "熬夜", "没睡好", "疲惫"),
+        "低落" to listOf("难过", "低落", "委屈", "难受", "想哭"),
+        "生气" to listOf("生气", "烦", "讨厌", "气死", "不爽"),
+        "亲近" to listOf("喜欢", "亲近", "陪", "抱", "黏", "甜"),
+        "开心" to listOf("开心", "高兴", "笑", "好棒", "幸福"),
+        "想念" to listOf("想你", "想他", "想念", "好久没"),
+        "孤独" to listOf("孤独", "一个人", "没人", "冷清"),
+    )
+    private val themeDeltas = mapOf(
+        "担心" to mapOf("valence" to -0.015f, "energy" to -0.005f, "affection" to 0.003f),
+        "疲惫" to mapOf("energy" to -0.010f, "valence" to -0.005f),
+        "低落" to mapOf("valence" to -0.015f, "energy" to -0.005f),
+        "生气" to mapOf("irritation" to 0.020f, "valence" to -0.010f),
+        "亲近" to mapOf("affection" to 0.006f, "trust" to 0.003f),
+        "开心" to mapOf("valence" to 0.015f, "energy" to 0.005f),
+        "想念" to mapOf("affection" to 0.005f, "valence" to -0.005f),
+        "孤独" to mapOf("valence" to -0.010f, "affection" to 0.004f),
+    )
+
+    /** 日记反思：从日记提炼主题并做小幅状态修正。 */
+    fun reflectDiary(context: Context, content: String) {
+        if (content.isBlank()) return
+        val delta = mutableMapOf<String, Float>()
+        themeWords.forEach { (theme, words) ->
+            if (words.any { content.contains(it) }) {
+                themeDeltas[theme]?.forEach { (key, value) ->
+                    delta[key] = (delta[key] ?: 0f) + value
+                }
+            }
+        }
+        if (delta.isEmpty()) return
+        val current = decayed(load(context))
+        val next = current.copy(version = current.version + 1)
+        delta.forEach { (key, value) ->
+            when (key) {
+                "energy" -> next.energy = clamp(next.energy + value, 0f, 1f)
+                "valence" -> next.valence = clamp(next.valence + value, -1f, 1f)
+                "affection" -> next.affection = clamp(next.affection + value, 0f, 1f)
+                "trust" -> next.trust = clamp(next.trust + value, 0f, 1f)
+                "irritation" -> next.irritation = clamp(next.irritation + value, 0f, 1f)
+            }
+        }
+        next.mood = labelMood(next)
+        save(context, next)
+    }
+
+    /** 手机端没有心跳线程：隔 30 分钟读一次时给状态一点随机扰动，再持久化。 */
+    fun refresh(context: Context): Affect {
+        val stored = load(context)
+        val now = System.currentTimeMillis()
+        val next = decayed(stored, now)
+        if (now - stored.updatedAt > 30 * 60 * 1000L) {
+            next.valence = clamp(next.valence + Random.nextDouble(-0.01, 0.01).toFloat(), -1f, 1f)
+            next.arousal = clamp(next.arousal + Random.nextDouble(-0.01, 0.01).toFloat(), 0f, 1f)
+            next.updatedAt = now
+            save(context, next)
+        }
+        return next
+    }
+
     fun observeTask(context: Context, report: String) {
         val value = report.trim()
         if (value.isEmpty()) return
@@ -163,7 +226,7 @@ object AffectStore {
 
     /** 状态 + 相关日记；故意不报数字，第一人称体感。 */
     fun promptBlock(context: Context, userText: String): String {
-        val state = decayed(load(context))
+        val state = refresh(context)
         val calendar = Calendar.getInstance()
         val hour = calendar.get(Calendar.HOUR_OF_DAY) + calendar.get(Calendar.MINUTE) / 60.0
         val phase = (hour * 60.0 - 180.0) / 1440.0 * 2.0 * Math.PI

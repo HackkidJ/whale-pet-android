@@ -43,6 +43,7 @@ object DiaryWriter {
         }
         if (content.isBlank()) return null
         DiaryStore.add(context, day.toString(), content)
+        AffectStore.reflectDiary(context, content)
         return content
     }
 
