@@ -110,6 +110,7 @@ private fun ChatScreen(activity: ComponentActivity) {
         input = ""
         error = ""
         ChatRepo.add(activity, fromUser = true, text = text)
+        AffectStore.observe(activity, text)
         // 先识别"走动指令"，不走大模型
         val command = PetCommandParser.parse(text)
         if (command != null) {

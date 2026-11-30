@@ -230,6 +230,7 @@ class BubbleOverlay(
         val inputRow = inputRow ?: return
         val status = statusText
         ChatRepo.add(service, fromUser = true, text = text)
+        AffectStore.observe(service, text)
         edit.setText("")
         val command = PetCommandParser.parse(text)
         if (command != null) {

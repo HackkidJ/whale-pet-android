@@ -50,8 +50,7 @@ object DeepSeekClient {
 - 你可以查 DeepSeek 余额（用户说"查余额/还有多少钱"时由系统工具直接查，不要猜数字）。
 - 你可以设提醒/番茄钟（"X分钟后提醒我…""X点告诉我…"），到点会语音+震动提醒。
 - 你知道当前时间（每轮会注入），不要问用户"现在几点"。
-
-【近期日记｜只是内心回忆，不是刚刚发生的事实】"""
+"""
 
     private fun accessibilityStatus(): String =
         if (PetAccessibilityService.isEnabled) {
@@ -61,18 +60,13 @@ object DeepSeekClient {
                 "如实说「现在无障碍没连上，去设置里重开一下/重启手机」即可。"
         }
 
-    fun systemPrompt(context: Context): String {
+    fun systemPrompt(context: Context, userText: String = ""): String {
         val now = SimpleDateFormat("yyyy-MM-dd HH:mm EEEE", Locale.CHINA).format(Date())
         val timeBlock = "\n\n【当前时间】$now（Asia/Shanghai）。你知道现在几点、星期几；回答时间相关问题用这个。"
-        val base = basePrompt(context) + accessibilityStatus() + timeBlock
-        val diaries = DiaryStore.recent(context, 3)
-        if (diaries.isEmpty()) return base + mobileRules
-        val block = diaries.joinToString("\n") {
-            "- ${it.day}：${it.content.take(200)}"
-        }
-        return base + mobileRules + "\n" + block +
-            "\n- 日记是内心状态，不是已执行的动作；不要把日记内容说成刚发生的事。" +
-            "\n- 如果对方问起日记，必须依据上面日记原文回答；日记里没有的情节不许编。"
+        val affectBlock = AffectStore.promptBlock(context, userText)
+        val base = basePrompt(context) + accessibilityStatus() + timeBlock +
+            "\n\n" + affectBlock
+        return base + "\n\n" + mobileRules
     }
 
     fun apiKey(context: Context): String {
@@ -181,7 +175,8 @@ object DeepSeekClient {
     suspend fun ask(context: Context, history: List<ChatRepo.Msg>): String =
         withContext(Dispatchers.IO) {
             val messages = JSONArray()
-            messages.put(JSONObject().put("role", "system").put("content", systemPrompt(context)))
+            val lastUser = history.lastOrNull { it.fromUser }?.text.orEmpty()
+            messages.put(JSONObject().put("role", "system").put("content", systemPrompt(context, lastUser)))
             history.takeLast(20).forEach { msg ->
                 messages.put(
                     JSONObject()

@@ -66,6 +66,7 @@ object PhoneOperator {
                 PetService.activeInstance?.restoreAfterOperation()
                 job = null
                 onDone(report)
+                AffectStore.observeTask(appContext, report)
                 PetService.showResult(appContext, report)
             }
         }
