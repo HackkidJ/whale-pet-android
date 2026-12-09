@@ -13,6 +13,14 @@ import java.io.File
 class DebugReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!BuildConfig.DEBUG) return
+        if (intent.action == "com.dsdaughter.pet.DEBUG_AFFECT") {
+            val text = intent.getStringExtra("text") ?: "谢谢你"
+            AffectStore.observe(context, text)
+            val block = AffectStore.promptBlock(context, "咖啡")
+            android.util.Log.i("WhaleAffect", block.replace("\n", " | "))
+            Toast.makeText(context, "affect updated", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (intent.action == "com.dsdaughter.pet.DEBUG_INTENT") {
             val text = intent.getStringExtra("text").orEmpty()
             android.util.Log.i(

@@ -349,6 +349,7 @@ class BubbleOverlay(
             try {
                 val answer = DeepSeekClient.ask(service, ChatRepo.messages.value)
                 ChatRepo.add(service, fromUser = false, text = answer)
+                scope.launch(Dispatchers.IO) { LocalMemoryStore.extractAndSave(service, text, answer) }
                 if (root != null) {
                     reply.text = answer
                     status?.visibility = View.GONE

@@ -172,6 +172,14 @@ object DeepSeekClient {
             }
         }
 
+    suspend fun extractMemoryJson(context: Context, transcript: String): String = complete(
+        context,
+        "你是记忆抽取器。只输出 JSON，不要解释。只记录用户明确说过、未来有用的信息；不要把猜测当事实。",
+        """从下面对话提取长期记忆：
+$transcript
+格式：{\"memories\":[{\"kind\":\"fact|preference|event\",\"content\":\"…\",\"importance\":0.0}],\"relations\":[{\"key\":\"…\",\"value\":\"…\"}],\"episode\":\"当天摘要，没有就空字符串\"}""",
+    )
+
     suspend fun ask(context: Context, history: List<ChatRepo.Msg>): String =
         withContext(Dispatchers.IO) {
             val messages = JSONArray()
