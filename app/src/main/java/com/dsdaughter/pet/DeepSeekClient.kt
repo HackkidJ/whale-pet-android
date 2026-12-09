@@ -61,6 +61,7 @@ object DeepSeekClient {
         }
 
     fun systemPrompt(context: Context, userText: String = ""): String {
+        OnnxEmbedding.init(context)
         val now = SimpleDateFormat("yyyy-MM-dd HH:mm EEEE", Locale.CHINA).format(Date())
         val timeBlock = "\n\n【当前时间】$now（Asia/Shanghai）。你知道现在几点、星期几；回答时间相关问题用这个。"
         val affectBlock = AffectStore.promptBlock(context, userText)

@@ -29,6 +29,7 @@ object LocalMemoryStore {
 
     /** 确定性轻量向量：中文字符/二元组哈希，避免手机加载大模型；可替换为 ONNX embedding。 */
     fun embed(text: String): FloatArray {
+        OnnxEmbedding.embed(text)?.let { return it }
         val values = FloatArray(DIM)
         val chars = text.filter { !it.isWhitespace() }.toCharArray()
         fun add(token: String, weight: Float) {

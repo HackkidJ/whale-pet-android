@@ -18,7 +18,7 @@ class DebugReceiver : BroadcastReceiver() {
             LocalMemoryStore.addMemory(context, "fact", content, 0.8f)
             LocalMemoryStore.upsertRelation(context, "测试关系", content)
             val recall = LocalMemoryStore.recall(context, intent.getStringExtra("query") ?: "喜欢喝什么咖啡")
-            android.util.Log.i("WhaleMemory", "stored=${LocalMemoryStore.memories(context).size} recall=${recall.joinToString { it.content }}")
+            android.util.Log.i("WhaleMemory", "backend=${OnnxEmbedding.backend(context)} stored=${LocalMemoryStore.memories(context).size} recall=${recall.joinToString { it.content }}")
             Toast.makeText(context, "memory stored=${LocalMemoryStore.memories(context).size}", Toast.LENGTH_SHORT).show()
             return
         }
